@@ -71,9 +71,9 @@ export default class OskNudgeExtension extends Extension {
         this._touchStart = null;
         if (type === T.TOUCH_BEGIN) {
             this._arm.disarm();
-            this._touchStart = {at, keyboardVisible: !!Main.keyboard.visible};
+            this._touchStart = {at, onKeyboard: isOnKeyboard(event)};
         } else if (type === T.TOUCH_END && start &&
-                   countsAsTap(start.at, at, start.keyboardVisible)) {
+                   countsAsTap(start.at, at, start.onKeyboard)) {
             this._arm.arm(nowMs());
         }
     }
@@ -87,6 +87,11 @@ export default class OskNudgeExtension extends Extension {
         if (open)
             Main.keyboard.open(Main.layoutManager.focusIndex);
     }
+}
+
+function isOnKeyboard(event) {
+    const actor = global.stage.get_event_actor(event);
+    return !!actor && Main.layoutManager.keyboardBox.contains(actor);
 }
 
 function isTouchscreen(event) {

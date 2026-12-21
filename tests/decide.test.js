@@ -35,6 +35,10 @@ check('past the backstop', afterTap({at: ARM_EXPIRY_MS + 1}), false);
 check('a report without focus keeps waiting',
     afterTap({between: a => a.textInput(10, {...field, hasTextFocus: false})}), true);
 check('opens once per tap', afterTap({between: a => a.textInput(10, field)}), false);
+// Address bar to a page field: the old field may report before GNOME hides the
+// keyboard, then the new one reports.
+check('field to field while the keyboard is showing',
+    afterTap({between: a => a.textInput(10, {...field, keyboardVisible: true})}), true);
 check('a new tap re-arms', afterTap({between: a => {
     a.disarm();
     a.arm(20);
@@ -45,6 +49,6 @@ check('small wobble is a tap', countsAsTap([100, 100], [110, 115], false), true)
 check('at the slop edge is a tap', countsAsTap([0, 0], [TAP_SLOP_PX, 0], false), true);
 check('drag is not a tap', countsAsTap([100, 100], [100, 160], false), false);
 // Enter on the on-screen keyboard, then the next page focuses its search box.
-check('tap on the showing keyboard does not count', countsAsTap([100, 900], [100, 900], true), false);
+check('tap on the keyboard itself does not count', countsAsTap([100, 900], [100, 900], true), false);
 
 System.exit(failures ? 1 : 0);

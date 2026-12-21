@@ -27,8 +27,7 @@ GNOME's on-screen keyboard. It stays closed if any of these happen in between:
 - you touch the screen again
 - 2 seconds pass
 
-Swipes aren't taps, and neither are touches that start while the keyboard is
-showing (its own keys, for example). It does nothing on the lock screen or in
+Swipes aren't taps, and neither are touches on the keyboard itself. It does nothing on the lock screen or in
 the overview.
 
 It has no settings, writes no files and makes no network requests.

@@ -13,16 +13,17 @@ export const TAP_SLOP_PX = 24;
 /**
  * Whether a touch counts as a tap that could have focused a text field.
  *
- * A touch that starts while the on-screen keyboard is showing doesn't count:
- * it's a key press on the keyboard (Enter, for one, often navigates to a page
- * that focuses a field by itself) or a tap that dismisses it.
+ * Touches on the on-screen keyboard itself don't count: Enter, for one, often
+ * leads to a page that focuses a field by itself. Touches elsewhere count even
+ * while it's showing: moving to another field makes GNOME hide the keyboard
+ * before the new field reports focus, so it has to be opened again.
  *
  * @param {number[]} start   [x, y] where the touch began
  * @param {number[]} end     [x, y] where it ended
- * @param {boolean} keyboardVisibleAtStart
+ * @param {boolean} onKeyboard   the touch began on the on-screen keyboard
  */
-export function countsAsTap(start, end, keyboardVisibleAtStart) {
-    if (keyboardVisibleAtStart)
+export function countsAsTap(start, end, onKeyboard) {
+    if (onKeyboard)
         return false;
     return Math.hypot(end[0] - start[0], end[1] - start[1]) <= TAP_SLOP_PX;
 }
@@ -49,7 +50,8 @@ export class TapArm {
 
     /**
      * An app reported text input state. Returns whether to open the keyboard,
-     * and uses up the tap if so.
+     * and uses up the tap if so. While the keyboard is showing the tap keeps
+     * waiting, since GNOME may be about to hide it.
      *
      * @param {number} now   monotonic ms
      * @param {object} s
