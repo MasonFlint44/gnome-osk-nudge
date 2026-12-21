@@ -10,10 +10,20 @@ export const TOUCH_WINDOW_MS = 800;
 export const TAP_SLOP_PX = 24;
 
 /**
- * Whether a tap that ended at (x2, y2) after starting at (x1, y1) is a tap.
+ * Whether a touch counts as a tap that could have focused a text field.
+ *
+ * A touch that starts while the on-screen keyboard is showing doesn't count:
+ * it's a key press on the keyboard (Enter, for one, often navigates to a page
+ * that focuses a field by itself) or a tap that dismisses it.
+ *
+ * @param {number[]} start   [x, y] where the touch began
+ * @param {number[]} end     [x, y] where it ended
+ * @param {boolean} keyboardVisibleAtStart
  */
-export function isTap(x1, y1, x2, y2) {
-    return Math.hypot(x2 - x1, y2 - y1) <= TAP_SLOP_PX;
+export function countsAsTap(start, end, keyboardVisibleAtStart) {
+    if (keyboardVisibleAtStart)
+        return false;
+    return Math.hypot(end[0] - start[0], end[1] - start[1]) <= TAP_SLOP_PX;
 }
 
 /**

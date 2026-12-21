@@ -3,7 +3,7 @@
 //   gjs -m tests/decide.test.js
 
 import System from 'system';
-import {isTap, shouldOpen, TOUCH_WINDOW_MS, TAP_SLOP_PX} from '../extension/lib/decide.js';
+import {countsAsTap, shouldOpen, TOUCH_WINDOW_MS, TAP_SLOP_PX} from '../extension/lib/decide.js';
 
 let failures = 0;
 function check(name, got, want) {
@@ -32,9 +32,11 @@ check('mouse click after the tap', with_({lastOtherInputAt: 9_900}), false);
 check('mouse click at the same moment', with_({lastOtherInputAt: 9_800}), false);
 check('mouse click before the tap', with_({lastOtherInputAt: 9_000}), true);
 
-check('still finger is a tap', isTap(100, 100, 100, 100), true);
-check('small wobble is a tap', isTap(100, 100, 110, 115), true);
-check('at the slop edge is a tap', isTap(0, 0, TAP_SLOP_PX, 0), true);
-check('drag is not a tap', isTap(100, 100, 100, 160), false);
+check('still finger is a tap', countsAsTap([100, 100], [100, 100], false), true);
+check('small wobble is a tap', countsAsTap([100, 100], [110, 115], false), true);
+check('at the slop edge is a tap', countsAsTap([0, 0], [TAP_SLOP_PX, 0], false), true);
+check('drag is not a tap', countsAsTap([100, 100], [100, 160], false), false);
+// Enter on the on-screen keyboard, then the next page focuses its search box.
+check('tap on the showing keyboard does not count', countsAsTap([100, 900], [100, 900], true), false);
 
 System.exit(failures ? 1 : 0);

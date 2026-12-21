@@ -25,6 +25,9 @@ on-screen keyboard. That's all.
 - Mouse clicks and physical key presses never open it; a click or key press
   after a tap cancels that tap.
 - Drags and swipes aren't taps (more than 24 px of movement).
+- Taps that start while the keyboard is showing (keys, or taps that dismiss
+  it) don't count, so pressing Enter on a page that then focuses a field by
+  itself doesn't reopen the keyboard.
 - It does nothing on the lock screen or in the overview, where GNOME already
   handles its own fields.
 - It only uses public GNOME Shell API (no patching of the keyboard code), has

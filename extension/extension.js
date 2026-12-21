@@ -14,7 +14,7 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {isTap, shouldOpen} from './lib/decide.js';
+import {countsAsTap, shouldOpen} from './lib/decide.js';
 
 // Fallback checks after a tap, for apps that focus a field without reporting a
 // cursor location.
@@ -56,9 +56,9 @@ export default class OskNudgeExtension extends Extension {
                 return;
             const [x, y] = event.get_coords();
             if (type === T.TOUCH_BEGIN) {
-                this._touchStart = [x, y];
+                this._touchStart = {at: [x, y], keyboardVisible: !!Main.keyboard.visible};
             } else if (type === T.TOUCH_END && this._touchStart &&
-                       isTap(...this._touchStart, x, y)) {
+                       countsAsTap(this._touchStart.at, [x, y], this._touchStart.keyboardVisible)) {
                 this._lastTapAt = nowMs();
                 this._touchStart = null;
                 this._scheduleRechecks();
