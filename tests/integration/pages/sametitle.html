@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Main</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
+<script src="page.js"></script>
+<input class="r r0" id="same">
+<!-- Not right away: when the next field gets focus within 50 ms, GNOME never
+     hides a keyboard that's open, with or without the extension. -->
+<script>addEventListener('load', () => focusLater('same', 250));</script>

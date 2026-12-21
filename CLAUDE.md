@@ -9,6 +9,7 @@ README.md explains the why.
 ```sh
 npm run lint     # eslint (PATH needs node: ~/.nvm/versions/node/*/bin)
 npm test         # gjs -m tests/decide.test.js
+npm run test:integration   # Docker; see tests/integration/README.md
 ./tools/pack.sh  # build/…shell-extension.zip (only extension/ goes in)
 ```
 
@@ -16,7 +17,7 @@ npm test         # gjs -m tests/decide.test.js
 
 - `extension/lib/decide.js` stays pure (no GI imports) and carries the
   decisions; `extension.js` only gathers state and calls it. New behavior gets
-  a test in `tests/decide.test.js`.
+  a test in `tests/decide.test.js` and one in `tests/integration/suites/`.
 - Don't monkeypatch keyboard.js. Use `global.stage` captured-event,
   `global.display` focus-window, the window's title, `Main.inputMethod`
   (`cursor-location-changed`, `currentFocus`) and `Main.keyboard`.
@@ -31,5 +32,7 @@ npm test         # gjs -m tests/decide.test.js
   cursor location is sent again.
 - Page loads changed the window title before the new page focused a field.
 - Tapped fields reported focus 17-112 ms after the finger lifted.
+- When the next field gets focus within 50 ms, GNOME never hides an open
+  keyboard, even if a page load caused it. That isn't the extension's doing.
 - Don't add delayed "is a field focused?" checks after a tap. They opened the
   keyboard for a tap on the tab strip while the old page still had focus.

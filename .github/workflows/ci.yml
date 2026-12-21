@@ -1,0 +1,40 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run lint
+      - run: shellcheck tests/integration/run.sh tests/integration/harness/*.sh tools/*.sh
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gjs gnome-shell
+      - run: npm test
+      - run: ./tools/pack.sh
+
+  # Real GNOME Shell and Chromium with simulated touches. The image is built
+  # fresh each time, so this tests Fedora's current versions.
+  integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/integration/run.sh
+        env:
+          JOBS: 2
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: integration-logs
+          path: tests/integration/.out/
+          include-hidden-files: true

@@ -27,8 +27,8 @@ GNOME's on-screen keyboard. It stays closed if any of these happen in between:
 - you touch the screen again
 - 2 seconds pass
 
-Swipes aren't taps, and neither are touches on the keyboard itself. It does nothing on the lock screen or in
-the overview.
+Swipes aren't taps, and neither are touches on the keyboard itself. It does
+nothing on the lock screen or in the overview.
 
 It has no settings, writes no files and makes no network requests.
 
@@ -68,6 +68,7 @@ Remove with `gnome-extensions uninstall osk-nudge@masonflint.com`.
 npm install        # eslint only
 npm run lint
 npm test           # gjs unit tests for the decision logic
+npm run test:integration   # real GNOME and Chromium in Docker, simulated taps
 ./tools/pack.sh    # build/osk-nudge@masonflint.com.shell-extension.zip
 ```
 

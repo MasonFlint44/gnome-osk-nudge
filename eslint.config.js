@@ -29,6 +29,11 @@ export default [
         },
     },
     {
+        files: ['tests/integration/pages/*.js'],
+        languageOptions: {sourceType: 'script', globals: globals.browser},
+        rules: {'no-unused-vars': 'off'},   // used by the pages' own scripts
+    },
+    {
         files: ['eslint.config.js'],
         languageOptions: {globals: globals.node},
     },
