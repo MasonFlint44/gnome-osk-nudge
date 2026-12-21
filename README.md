@@ -18,20 +18,32 @@ unnecessary.
 
 ## What it does
 
-When a Wayland text field reports focus within 800 ms of a **tap on a
-touchscreen**, and the keyboard isn't already showing, it opens GNOME's
-on-screen keyboard. That's all.
+A tap on the touchscreen, followed by a text field reporting focus, opens
+GNOME's on-screen keyboard. It stays closed if any of these happen in between:
 
-- Mouse clicks and physical key presses never open it; a click or key press
-  after a tap cancels that tap.
-- Drags and swipes aren't taps (more than 24 px of movement).
-- Taps that start while the keyboard is showing (keys, or taps that dismiss
-  it) don't count, so pressing Enter on a page that then focuses a field by
-  itself doesn't reopen the keyboard.
-- It does nothing on the lock screen or in the overview, where GNOME already
-  handles its own fields.
-- It only uses public GNOME Shell API (no patching of the keyboard code), has
-  no settings, writes no files and makes no network requests.
+- the window's title changes: a new page loaded, and it focused the field by
+  itself
+- another window gets focus, such as an app you just launched
+- you touch the screen again
+- 2 seconds pass
+
+Swipes aren't taps, and neither are touches that start while the keyboard is
+showing (its own keys, for example). It does nothing on the lock screen or in
+the overview.
+
+It has no settings, writes no files and makes no network requests.
+
+### Known gaps
+
+Chromium doesn't tell GNOME whether a tap or the page focused a field, so this
+is inferred from the order of events:
+
+- A page that loads without changing the window title, then focuses a field
+  within 2 seconds of your tap, opens the keyboard.
+- A field that takes more than 2 seconds to get focus after your tap doesn't.
+
+It doesn't patch GNOME Shell, but it relies on shell internals that GNOME
+doesn't promise to keep stable, so a GNOME update can break it.
 
 ## Requirements
 

@@ -2,9 +2,10 @@
 //
 // Pure decision logic (no GI imports) so it can be unit-tested with plain gjs.
 
-// How long after a tap a text field may report focus and still count as
-// "the tap focused it". Chromium reports within ~100-300 ms.
-export const TOUCH_WINDOW_MS = 800;
+// Backstop only: a tap that focused nothing stops counting after this long, so
+// it can't open the keyboard much later. What decides is the order of events
+// (see TapArm). Real taps reported focus in 17-112 ms on a slow i5-7200U.
+export const ARM_EXPIRY_MS = 2000;
 
 // A touch that moves further than this is a scroll or swipe, not a tap.
 export const TAP_SLOP_PX = 24;
@@ -27,24 +28,45 @@ export function countsAsTap(start, end, keyboardVisibleAtStart) {
 }
 
 /**
- * Whether to open the on-screen keyboard now.
+ * Remembers whether a tap is still waiting for the text field it may focus.
  *
- * @param {object} s
- * @param {number} s.now                 monotonic ms
- * @param {?number} s.lastTapAt          when the last touchscreen tap ended
- * @param {?number} s.lastOtherInputAt   last mouse click or physical key press
- * @param {boolean} s.hasTextFocus       a Wayland text field is focused
- * @param {boolean} s.keyboardVisible
- * @param {boolean} s.blocked            lock screen or overview showing
+ * A tap arms it. Anything showing that the next focus isn't the tap's doing
+ * disarms it: a page load (window title change), another window getting focus
+ * or a new touch.
  */
-export function shouldOpen(s) {
-    if (!s.hasTextFocus || s.keyboardVisible || s.blocked)
-        return false;
-    if (s.lastTapAt === null)
-        return false;
-    // A click or key press after the tap means the user switched to mouse or
-    // keyboard: leave the on-screen keyboard closed.
-    if (s.lastOtherInputAt !== null && s.lastOtherInputAt >= s.lastTapAt)
-        return false;
-    return s.now - s.lastTapAt <= TOUCH_WINDOW_MS;
+export class TapArm {
+    constructor() {
+        this._armedAt = null;
+    }
+
+    arm(now) {
+        this._armedAt = now;
+    }
+
+    disarm() {
+        this._armedAt = null;
+    }
+
+    /**
+     * An app reported text input state. Returns whether to open the keyboard,
+     * and uses up the tap if so.
+     *
+     * @param {number} now   monotonic ms
+     * @param {object} s
+     * @param {boolean} s.hasTextFocus      a Wayland text field is focused
+     * @param {boolean} s.keyboardVisible
+     * @param {boolean} s.blocked           lock screen or overview showing
+     */
+    textInput(now, s) {
+        if (this._armedAt === null)
+            return false;
+        if (now - this._armedAt > ARM_EXPIRY_MS) {
+            this.disarm();
+            return false;
+        }
+        if (!s.hasTextFocus || s.keyboardVisible || s.blocked)
+            return false;
+        this.disarm();
+        return true;
+    }
 }

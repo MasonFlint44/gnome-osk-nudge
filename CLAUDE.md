@@ -14,13 +14,22 @@ npm test         # gjs -m tests/decide.test.js
 
 ## Rules
 
-- `extension/lib/decide.js` stays pure (no GI imports) and carries all the
+- `extension/lib/decide.js` stays pure (no GI imports) and carries the
   decisions; `extension.js` only gathers state and calls it. New behavior gets
   a test in `tests/decide.test.js`.
-- Public API only: `global.stage` captured-event, `Main.inputMethod`
-  (`cursor-location-changed`, `currentFocus`), `Main.keyboard.open/visible`.
-  Don't monkeypatch keyboard.js.
-- Everything connected or scheduled in `enable()` is disconnected/removed in
-  `disable()`.
-- Tested on: Ubuntu 26.04, GNOME 50.1, Chromium snap 159 (the homebase panel,
-  SunKol 15.6" ILITEK touchscreen). Add a `shell-version` only after testing it.
+- Don't monkeypatch keyboard.js. Use `global.stage` captured-event,
+  `global.display` focus-window, the window's title, `Main.inputMethod`
+  (`cursor-location-changed`, `currentFocus`) and `Main.keyboard`.
+- Everything connected in `enable()` is disconnected in `disable()`.
+- Add a `shell-version` only after testing it. Tested so far: Ubuntu 26.04,
+  GNOME 50.1, Chromium snap 159.
+
+## What the logs showed (GNOME 50.1, Chromium 159)
+
+- A tapped field and one the page focuses by itself send the same updates.
+  Only a tap on a field that already has focus looks different: the same
+  cursor location is sent again.
+- Page loads changed the window title before the new page focused a field.
+- Tapped fields reported focus 17-112 ms after the finger lifted.
+- Don't add delayed "is a field focused?" checks after a tap. They opened the
+  keyboard for a tap on the tab strip while the old page still had focus.
