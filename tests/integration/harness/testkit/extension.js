@@ -8,10 +8,14 @@
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const now = () => GLib.get_monotonic_time();
+// Oldest first.
+const windows = () => global.get_window_actors().map(a => a.meta_window)
+    .sort((a, b) => a.get_stable_sequence() - b.get_stable_sequence());
 
 export default class Testkit extends Extension {
     enable() {
@@ -20,7 +24,33 @@ export default class Testkit extends Extension {
         const mouse = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
         const keys = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
 
+        // What the shell saw, printed when a random run fails.
+        const log = [];
+        const note = what => log.push(`${Math.round(now() / 1000)} ${what}`);
+        Main.inputMethod.connectObject(
+            'cursor-location-changed', () => note('cursor'),
+            'surrounding-text-set', () => note('text'),
+            'input-panel-state', (_im, value) => note(`panel state ${value}`), this);
+        Main.keyboard.connectObject('visibility-changed',
+            () => note(`keyboard ${Main.keyboard.visible ? 'shown' : 'hidden'}`), this);
+        global.stage.connectObject('captured-event', (_stage, event) => {
+            const name = {
+                [Clutter.EventType.TOUCH_BEGIN]: 'finger down',
+                [Clutter.EventType.TOUCH_END]: 'finger up',
+            }[event.type()];
+            if (name)
+                note(`${name} ${event.get_coords().map(Math.round)}`);
+            return Clutter.EVENT_PROPAGATE;
+        }, this);
+
         globalThis.testkit = {
+            trace: () => log.splice(0),
+            // Not menus: closing those this way crashes GNOME Shell 50.6.
+            closeExtraWindows: () => windows().slice(1)
+                .filter(w => w.window_type === Meta.WindowType.NORMAL)
+                .forEach(w => w.delete(global.get_current_time())),
+            unmaximize: n => windows()[n].unmaximize(),
+            place: (n, x, y, w, h) => windows()[n].move_resize_frame(false, x, y, w, h),
             touchDown: (x, y) => touch.notify_touch_down(now(), 0, x, y),
             touchMove: (x, y) => touch.notify_touch_motion(now(), 0, x, y),
             touchUp: () => touch.notify_touch_up(now(), 0),
@@ -49,12 +79,9 @@ export default class Testkit extends Extension {
                 return [x + button.width / 2, y + button.height / 2];
             },
             focusNewestWindow: () => {
-                const windows = global.get_window_actors().map(a => a.meta_window);
-                windows.sort((a, b) => a.get_stable_sequence() - b.get_stable_sequence());
-                if (!windows.length)
-                    return;
                 Main.overview.hide();
-                Main.activateWindow(windows.at(-1));
+                if (windows().length)
+                    Main.activateWindow(windows().at(-1));
             },
             state: () => {
                 const w = global.display.focus_window;
@@ -75,6 +102,9 @@ export default class Testkit extends Extension {
 
     disable() {
         global.context.unsafe_mode = false;
+        Main.inputMethod.disconnectObject(this);
+        Main.keyboard.disconnectObject(this);
+        global.stage.disconnectObject(this);
         delete globalThis.testkit;
     }
 }

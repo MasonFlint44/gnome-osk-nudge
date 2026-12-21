@@ -20,7 +20,18 @@ test('field to the address bar', () => {
     tap(addressBar());
     opens();
 });
+test('address bar, then quickly a field', () => {
+    open('main');
+    tap(addressBar());
+    opens();
+    sleep(300);
+    tap(row(0), 150);
+    focused('first');
+    opens();
+});
 test('tap a suggestion for a page that focuses a field', () => {
+    tap(addressBar());
+    opens();
     type('localhost:8000/au');
     sleep(500);
     const [x, y] = addressBar();

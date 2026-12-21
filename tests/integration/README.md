@@ -8,6 +8,7 @@ touchscreen inside the shell. They take the same way to Chromium as a finger's.
 ./run.sh                    # all suites, needs Docker
 ./run.sh fields             # one suite
 ONLY='hide key' ./run.sh fields
+SEED=7 ./run.sh random      # other random taps than the usual ones
 REBUILD=1 ./run.sh          # with current Fedora packages
 ```
 

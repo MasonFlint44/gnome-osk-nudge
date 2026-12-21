@@ -32,6 +32,14 @@ npm run test:integration   # Docker; see tests/integration/README.md
   cursor location is sent again.
 - Page loads changed the window title before the new page focused a field.
 - Tapped fields reported focus 17-112 ms after the finger lifted.
+- Text (`surrounding-text-set`) comes with the focus. The cursor location can
+  come much later after leaving the address bar, even only at the next touch,
+  wherever that lands. So a report during a touch doesn't prove the touch
+  focused something.
+- Chromium can focus a field before the finger lifts: long presses, and taps
+  that close the address bar's suggestions.
+- A reload, or a link to a page with the same title, looks just like a slow
+  focus within the page. Nothing GNOME receives tells them apart.
 - When the next field gets focus within 50 ms, GNOME never hides an open
   keyboard, even if a page load caused it. That isn't the extension's doing.
 - Don't add delayed "is a field focused?" checks after a tap. They opened the

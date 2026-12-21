@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kinds</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
+<script src="page.js"></script>
+<textarea class="r r0" id="textarea"></textarea>
+<input class="r r1" id="password" type="password">
+<input class="r r2" id="number" type="number">
+<div class="r r3" id="editable" contenteditable></div>
+<div class="r r4" id="shadow"></div>
+<script>
+document.getElementById('shadow').attachShadow({mode: 'open'}).innerHTML = '<input style="width: 100%; height: 100%">';
+</script>
+<label class="r r5" for="textarea">Label of the first field</label>
+<input class="r c1 r0" id="readonly" readonly value="read only">
+<input class="r c1 r1" id="none" inputmode="none">
+<input class="r c1 r2" id="checkbox" type="checkbox">
+<select class="r c1 r3" id="select"><option>one<option>two</select>
+<input class="r c1 r4" id="disabled" disabled>
+<input class="r c1 r5" id="date" type="date">

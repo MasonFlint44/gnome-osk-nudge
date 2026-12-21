@@ -21,7 +21,7 @@ function call(iface, path, method, params) {
         null, Gio.DBusCallFlags.NO_AUTO_START, 10000, null).recursiveUnpack();
 }
 
-function shell(js) {
+export function shell(js) {
     const [ok, out] = call('org.gnome.Shell', '/org/gnome/Shell', 'Eval',
         new GLib.Variant('(s)', [js]));
     if (!ok)
@@ -44,9 +44,9 @@ export function waitFor(what, test, timeoutMs = 10000) {
 
 /* Input */
 
-export function tap([x, y]) {
+export function tap([x, y], holdMs = 70) {
     shell(`testkit.touchDown(${x}, ${y})`);
-    sleep(70);
+    sleep(holdMs);
     shell('testkit.touchUp()');
 }
 
@@ -98,24 +98,26 @@ function report(pattern) {
     });
 }
 
+let pageLeft = 0;
 let pageTop = 0;
 
 // Waits for a page to load, and learns where it starts on the screen.
 export function pageLoaded(name) {
     const [, height] = report(`/report/load/${name}/(\\d+)`);
-    const [, y, , h] = waitFor('a focused window', () => state().frame);
+    const [x, y, , h] = waitFor('a focused window', () => state().frame);
+    pageLeft = x;
     pageTop = y + h - Number(height);
 }
 
 export const focused = id => report(`/report/focus/${id}\\b`);
 
-export function launch(url = null) {
+export function launch(url = null, extra = []) {
     const args = ['chromium-browser', `--user-data-dir=${GLib.get_home_dir()}/profile`,
         '--ozone-platform=wayland', '--enable-wayland-ime',
         '--no-sandbox', '--test-type',      // no user namespaces in the container
         '--password-store=basic',           // or it waits for a keyring
         '--no-first-run', '--disable-background-networking', '--disable-gpu',
-        '--start-maximized', ...url ? [url] : ['--new-window']];
+        '--start-maximized', ...extra, ...url ? [url] : ['--new-window']];
     const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.STDERR_MERGE});
     launcher.set_stdout_file_path(`${RUN}/chromium.log`);
     launcher.spawnv(args);
@@ -125,19 +127,23 @@ let started = false;
 
 // Opens a page and waits until it's ready: a new window the first time, then
 // through the address bar.
-export function open(name) {
+export function open(name, extra = []) {
     if (started) {
+        press(0xff1b);      // Escape, for menus and dialogs
+        shell('testkit.closeExtraWindows()');
+        waitFor('one window', () => state().windows === 1);
+        shell('testkit.focusNewestWindow()');
         closeKeyboard();
         shell('testkit.key(0xffe3, true)');     // Ctrl+L
-        shell('testkit.key(0x6c, true)');
-        shell('testkit.key(0x6c, false)');
+        press(0x6c);
         shell('testkit.key(0xffe3, false)');
         waitFor('the address bar to have focus', () => state().textFocus);
         sleep(100);
         type(`localhost:8000/${name}.html`);
-        enter();
+        press(0xffff);      // Delete, for what Chromium completed it to
+        press(0xff0d);      // Enter
     } else {
-        launch(`${SITE}/${name}.html`);
+        launch(`${SITE}/${name}.html`, extra);
         waitFor('the Chromium window', () => state().windows > 0, 20000);
         shell('testkit.focusNewestWindow()');
         started = true;
@@ -147,19 +153,19 @@ export function open(name) {
     closeKeyboard();
 }
 
-export function enter() {
-    shell('testkit.key(0xff0d, true)');
-    shell('testkit.key(0xff0d, false)');
+function press(key) {
+    shell(`testkit.key(${key}, true)`);
+    shell(`testkit.key(${key}, false)`);
 }
 
-function closeKeyboard() {
+export function closeKeyboard() {
     shell('Main.keyboard.close()');
     closed();
 }
 
 // Where things are. Fields and links are laid out by pages/page.css.
-export const row = n => [250, pageTop + 40 + n * 60];
-export const blank = () => [900, pageTop + 200];
+export const row = (n, column = 0) => [pageLeft + 250 + column * 400, pageTop + 40 + n * 60];
+export const blank = () => [pageLeft + 1000, pageTop + 200];
 export function addressBar() {
     const [x, , w] = state().frame;
     return [x + w / 2, pageTop - 20];
@@ -167,17 +173,24 @@ export function addressBar() {
 
 /* Checks */
 
+// The keyboard is in the wrong state, as opposed to a test that went wrong.
+class Wrong extends Error {}
+
 export function opens() {
-    waitFor('the keyboard to open', () => state().keyboard, 4000);
+    try {
+        waitFor('the keyboard to open', () => state().keyboard, 4000);
+    } catch (e) {
+        throw new Wrong(e.message);
+    }
     sleep(400);
     if (!state().keyboard)
-        throw new Error('the keyboard opened, then closed again');
+        throw new Wrong('the keyboard opened, then closed again');
 }
 
 export function staysClosed() {
     sleep(SETTLE_MS);
     if (state().keyboard)
-        throw new Error('the keyboard is open');
+        throw new Wrong('the keyboard is open');
 }
 
 export const closed = () => waitFor('the keyboard to close', () => !state().keyboard, 4000);
@@ -232,9 +245,9 @@ export function run() {
         } catch (e) {
             error = e;
         }
-        if (gap && error) {
+        if (gap && error instanceof Wrong) {
             print(`gap  ${name}`);
-        } else if (gap) {
+        } else if (gap && !error) {
             failures++;
             print(`FAIL ${name}: this known gap is gone. Make it a normal test and update the README.`);
         } else if (error) {

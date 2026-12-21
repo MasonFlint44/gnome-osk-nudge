@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>App</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
+<script src="page.js"></script>
+<button class="r r0" onclick="view(false)">New view, same title</button>
+<button class="r r1" onclick="view(true)">New view, new title</button>
+<button class="r r2" onclick="document.getElementById('dialog').showModal()">Dialog</button>
+<button class="r r3" onclick="prompt('prompt')">Prompt</button>
+<button class="r r4" onclick="open('auto.html', '', 'width=500,height=400')">Pop-up window</button>
+<a class="r r5" href="auto.html" target="_blank">New tab</a>
+<input class="r c1 r0" id="field">
+<button class="r c1 r1" onclick="setInterval(() => (document.title = `App ${Date.now()}`), 20)">Keep changing the title</button>
+<button class="r c1 r2" onpointerdown="event.preventDefault(); focusLater('field', 0)">Focus on touch, not on tap</button>
+<button class="r c1 r3" onclick="document.activeElement.blur()">Blur</button>
+<a class="r c1 r4" href="auto.html?wait=1000">Page that takes 1 s</a>
+<a class="r c1 r5" href="auto.html?wait=3000">Page that takes 3 s</a>
+<dialog id="dialog"><input id="indialog" autofocus></dialog>
+<script>
+function view(title) {
+    history.pushState({}, '', '/app-view.html');
+    if (title)
+        document.title = 'View';
+    setTimeout(() => {
+        document.body.innerHTML = '<input class="r r0" id="view">';
+        document.getElementById('view').focus();
+    }, title ? 700 : 100);      // Chromium passes titles on up to 0.2 s late
+}
+</script>

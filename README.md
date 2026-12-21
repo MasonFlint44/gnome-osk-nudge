@@ -38,8 +38,16 @@ Chromium doesn't tell GNOME whether a tap or the page focused a field, so this
 is inferred from the order of events:
 
 - A page that loads without changing the window title, then focuses a field
-  within 2 seconds of your tap, opens the keyboard.
-- A field that takes more than 2 seconds to get focus after your tap doesn't.
+  within 2 seconds of your tap, opens the keyboard. Reloading such a page does
+  too.
+- A tap that changes the title first and focuses a field a moment later doesn't
+  open it, even when that's one page switching views.
+- A field that takes more than 2 seconds to get focus after your tap doesn't
+  open it.
+- After you hide the keyboard, a long press on the field that still has focus
+  doesn't open it again. A normal tap does.
+- Fields marked `inputmode="none"` open it, because Chromium doesn't pass that
+  on to GNOME.
 
 It doesn't patch GNOME Shell, but it relies on shell internals that GNOME
 doesn't promise to keep stable, so a GNOME update can break it.

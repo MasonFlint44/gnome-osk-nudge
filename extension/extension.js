@@ -23,16 +23,29 @@ export default class OskNudgeExtension extends Extension {
         this._arm = new TapArm();
         this._touchStart = null;
         this._window = null;
+        this._cursor = null;
 
         global.stage.connectObject('captured-event',
             (_stage, event) => {
                 this._onEvent(event);
                 return Clutter.EVENT_PROPAGATE;
             }, this);
-        // Sent when a field gains focus, and again when a field that already
+        // Both are sent when a field gains focus. The cursor can come more than
+        // half a second later, but it's all there is when a field that already
         // has focus is tapped.
-        Main.inputMethod.connectObject('cursor-location-changed',
-            () => this._onTextInput(), this);
+        Main.inputMethod.connectObject(
+            'surrounding-text-set',
+            () => this._onTextInput(),
+            'cursor-location-changed', (_im, rect) => {
+                this._cursor = `${rect.get_x()},${rect.get_y()}`;
+                this._onTextInput();
+            },
+            'input-panel-state', (_im, state) => {
+                // Focus is gone. The next field may not send its cursor until
+                // the next touch.
+                if (state === Clutter.InputPanelState.OFF)
+                    this._cursor = null;
+            }, this);
         global.display.connectObject('notify::focus-window',
             () => this._watchWindow(), this);
         this._watchWindow();
@@ -70,20 +83,29 @@ export default class OskNudgeExtension extends Extension {
         const start = this._touchStart;
         this._touchStart = null;
         if (type === T.TOUCH_BEGIN) {
-            this._arm.disarm();
+            this._arm.touchBegin(this._state());
             this._touchStart = {at, onKeyboard: isOnKeyboard(event)};
-        } else if (type === T.TOUCH_END && start &&
-                   countsAsTap(start.at, at, start.onKeyboard)) {
-            this._arm.arm(nowMs());
+        } else {
+            const isTap = type === T.TOUCH_END && !!start &&
+                countsAsTap(start.at, at, start.onKeyboard);
+            this._openIf(this._arm.touchEnd(nowMs(), isTap, this._state()));
         }
     }
 
     _onTextInput() {
-        const open = this._arm.textInput(nowMs(), {
+        this._openIf(this._arm.textInput(nowMs(), this._state()));
+    }
+
+    _state() {
+        return {
             hasTextFocus: !!Main.inputMethod.currentFocus,
+            cursor: this._cursor,
             keyboardVisible: !!Main.keyboard.visible,
             blocked: Main.sessionMode.isLocked || Main.overview.visible,
-        });
+        };
+    }
+
+    _openIf(open) {
         if (open)
             Main.keyboard.open(Main.layoutManager.focusIndex);
     }

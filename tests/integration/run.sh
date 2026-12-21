@@ -3,6 +3,7 @@
 #   REBUILD=1   rebuild the image with current GNOME and Chromium packages
 #   JOBS=n      containers at a time (default 4)
 #   ONLY=text   only tests whose name contains it
+#   SEED=n      which random taps (default 1)
 #   EXT=dir     test another copy of extension/
 #   OUT=dir     where logs and screenshots go (default .out)
 set -euo pipefail
@@ -24,7 +25,7 @@ run_suite() {
     mkdir -p "$out/$1"; rm -f "$out/$1/passed"
     timeout 180 docker run --rm --init --network none --shm-size=1g --name "osk-nudge-$1-$$" \
         -v "$ext:/ext:ro" -v "$PWD:/tests:ro" -v "$out/$1:/out" \
-        -e LANG=C.UTF-8 -e SUITE="$1" -e ONLY="${ONLY:-}" $image > "$out/$1/output.log" 2>&1 &&
+        -e LANG=C.UTF-8 -e SUITE="$1" -e ONLY="${ONLY:-}" -e SEED="${SEED:-1}" $image > "$out/$1/output.log" 2>&1 &&
         touch "$out/$1/passed"
     printf '== %s\n%s\n' "$1" "$(cat "$out/$1/output.log")"
 }

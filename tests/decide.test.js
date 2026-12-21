@@ -15,11 +15,13 @@ function check(name, got, want) {
     }
 }
 
-const field = {hasTextFocus: true, keyboardVisible: false, blocked: false};
+const none = {hasTextFocus: false, cursor: null, keyboardVisible: false, blocked: false};
+const field = {hasTextFocus: true, cursor: '10,10', keyboardVisible: false, blocked: false};
 // A tap at t=0, then `between`, then a text-input report at `at`.
 function afterTap({between = () => {}, at = 50, state = {}} = {}) {
     const arm = new TapArm();
-    arm.arm(0);
+    arm.touchBegin(none);
+    arm.touchEnd(0, true, field);
     between(arm);
     return arm.textInput(at, {...field, ...state});
 }
@@ -40,9 +42,27 @@ check('opens once per tap', afterTap({between: a => a.textInput(10, field)}), fa
 check('field to field while the keyboard is showing',
     afterTap({between: a => a.textInput(10, {...field, keyboardVisible: true})}), true);
 check('a new tap re-arms', afterTap({between: a => {
-    a.disarm();
-    a.arm(20);
+    a.touchBegin(none);
+    a.touchEnd(20, true, field);
 }}), true);
+
+// Focus while the finger is still down: a long press, for one.
+function duringTouch({before = none, report = field, isTap = true, between = () => {}, state = {}} = {}) {
+    const arm = new TapArm();
+    arm.touchBegin(before);
+    const early = arm.textInput(10, report);
+    between(arm);
+    return !early && arm.touchEnd(900, isTap, {...report, ...state});
+}
+const other = {...field, cursor: '10,70'};
+check('text focus during the touch opens when it ends', duringTouch(), true);
+check('from one field to another too', duringTouch({before: other}), true);
+check('not if the same field just reported again', duringTouch({before: field}), false);
+check('not if the focused field had yet to send its cursor',
+    duringTouch({before: {...field, cursor: null}}), false);
+check('not if it was a swipe', duringTouch({isTap: false}), false);
+check('not if the page changed since', duringTouch({between: a => a.disarm()}), false);
+check('not if focus is gone again', duringTouch({state: {hasTextFocus: false}}), false);
 
 check('still finger is a tap', countsAsTap([100, 100], [100, 100], false), true);
 check('small wobble is a tap', countsAsTap([100, 100], [110, 115], false), true);

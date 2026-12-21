@@ -34,18 +34,52 @@ export function countsAsTap(start, end, onKeyboard) {
  * A tap arms it. Anything showing that the next focus isn't the tap's doing
  * disarms it: a page load (window title change), another window getting focus
  * or a new touch.
+ *
+ * Chromium can also focus a field while the finger is still down: on a long
+ * press, or after a tap that closes the address bar's suggestions. That's
+ * remembered until the touch turns out to be a tap. It has to be another field
+ * than before, though: a tap on the browser's own buttons can make the focused
+ * one report again.
  */
 export class TapArm {
     constructor() {
         this._armedAt = null;
+        this._touching = false;
+        this._newWhileTouching = false;
+        this._before = null;
     }
 
-    arm(now) {
+    /** @param {object} s see textInput() */
+    touchBegin(s) {
+        this.disarm();
+        this._touching = true;
+        this._before = s;
+    }
+
+    /**
+     * @param {number} now     monotonic ms
+     * @param {boolean} isTap  see countsAsTap()
+     * @param {object} s       see textInput()
+     * @returns {boolean} whether to open the keyboard
+     */
+    touchEnd(now, isTap, s) {
+        const early = this._newWhileTouching;
+        this.disarm();
+        this._touching = false;
+        if (!isTap)
+            return false;
         this._armedAt = now;
+        return early && this.textInput(now, s);
     }
 
     disarm() {
         this._armedAt = null;
+        this._newWhileTouching = false;
+    }
+
+    _isOtherField({cursor}) {
+        const before = this._before;
+        return !before.hasTextFocus || (before.cursor !== null && before.cursor !== cursor);
     }
 
     /**
@@ -56,10 +90,14 @@ export class TapArm {
      * @param {number} now   monotonic ms
      * @param {object} s
      * @param {boolean} s.hasTextFocus      a Wayland text field is focused
+     * @param {?string} s.cursor            where its cursor is on the screen, or
+     *     null if it hasn't said since it got focus
      * @param {boolean} s.keyboardVisible
      * @param {boolean} s.blocked           lock screen or overview showing
      */
     textInput(now, s) {
+        if (this._touching && s.hasTextFocus && this._isOtherField(s))
+            this._newWhileTouching = true;
         if (this._armedAt === null)
             return false;
         if (now - this._armedAt > ARM_EXPIRY_MS) {
