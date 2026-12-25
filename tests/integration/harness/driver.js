@@ -101,12 +101,31 @@ function report(pattern) {
 let pageLeft = 0;
 let pageTop = 0;
 
-// Waits for a page to load, and learns where it starts on the screen.
-export function pageLoaded(name) {
-    const [, height] = report(`/report/load/${name}/(\\d+)`);
+function placePage(height) {
     const [x, y, , h] = waitFor('a focused window', () => state().frame);
     pageLeft = x;
     pageTop = y + h - Number(height);
+}
+
+// Waits for a page to load, and learns where it starts on the screen.
+export function pageLoaded(name) {
+    placePage(report(`/report/load/${name}/(\\d+)`)[1]);
+}
+
+// A new Chromium window can finish loading its page before its toolbars have
+// their final height. The page then moves by 30 px, enough to tap the wrong row.
+function pageSettled(name) {
+    let height = null;
+    let since = 0;
+    waitFor('the page to keep its size', () => {
+        const now = GLib.get_monotonic_time();
+        const last = [...requests().matchAll(
+            new RegExp(`/report/(?:load|resize)/${name}/(\\d+)`, 'g'))].at(-1)[1];
+        if (last !== height)
+            [height, since] = [last, now];
+        return now - since > 1000 * 1000;
+    });
+    placePage(height);
 }
 
 export const focused = id => report(`/report/focus/${id}\\b`);
@@ -147,6 +166,10 @@ export function open(name, extra = []) {
         waitFor('the Chromium window', () => state().windows > 0, 20000);
         shell('testkit.focusNewestWindow()');
         started = true;
+        pageLoaded(name);
+        pageSettled(name);
+        closeKeyboard();
+        return;
     }
     pageLoaded(name);
     sleep(300);

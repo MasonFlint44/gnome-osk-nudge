@@ -5,4 +5,5 @@ const report = what => fetch(`/report/${what}`).catch(() => {});
 const page = location.pathname.slice(1).replace('.html', '');
 addEventListener('focusin', e => report(`focus/${e.target.id}`));
 addEventListener('load', () => report(`load/${page}/${innerHeight}`));
+addEventListener('resize', () => report(`resize/${page}/${innerHeight}`));
 const focusLater = (id, ms) => setTimeout(() => document.getElementById(id).focus(), ms);
