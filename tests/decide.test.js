@@ -3,7 +3,7 @@
 //   gjs -m tests/decide.test.js
 
 import System from 'system';
-import {countsAsTap, TapArm, ARM_EXPIRY_MS, TAP_SLOP_PX} from '../extension/lib/decide.js';
+import {TapArm, ARM_EXPIRY_MS} from '../extension/lib/decide.js';
 
 let failures = 0;
 function check(name, got, want) {
@@ -21,7 +21,7 @@ const field = {hasTextFocus: true, cursor: '10,10', keyboardVisible: false, bloc
 function afterTap({between = () => {}, at = 50, state = {}} = {}) {
     const arm = new TapArm();
     arm.touchBegin(none);
-    arm.touchEnd(0, true, field);
+    arm.tap(0, field);
     between(arm);
     return arm.textInput(at, {...field, ...state});
 }
@@ -43,16 +43,16 @@ check('field to field while the keyboard is showing',
     afterTap({between: a => a.textInput(10, {...field, keyboardVisible: true})}), true);
 check('a new tap re-arms', afterTap({between: a => {
     a.touchBegin(none);
-    a.touchEnd(20, true, field);
+    a.tap(20, field);
 }}), true);
 
 // Focus while the finger is still down: a long press, for one.
-function duringTouch({before = none, report = field, isTap = true, between = () => {}, state = {}} = {}) {
+function duringTouch({before = none, report = field, between = () => {}, state = {}} = {}) {
     const arm = new TapArm();
     arm.touchBegin(before);
     const early = arm.textInput(10, report);
     between(arm);
-    return !early && arm.touchEnd(900, isTap, {...report, ...state});
+    return !early && arm.tap(900, {...report, ...state});
 }
 const other = {...field, cursor: '10,70'};
 check('text focus during the touch opens when it ends', duringTouch(), true);
@@ -60,15 +60,9 @@ check('from one field to another too', duringTouch({before: other}), true);
 check('not if the same field just reported again', duringTouch({before: field}), false);
 check('not if the focused field had yet to send its cursor',
     duringTouch({before: {...field, cursor: null}}), false);
-check('not if it was a swipe', duringTouch({isTap: false}), false);
+// A swipe never becomes a tap. What it left behind mustn't count for the next one.
+check('not if that was a swipe before the tap', duringTouch({between: a => a.touchBegin(field)}), false);
 check('not if the page changed since', duringTouch({between: a => a.disarm()}), false);
 check('not if focus is gone again', duringTouch({state: {hasTextFocus: false}}), false);
-
-check('still finger is a tap', countsAsTap([100, 100], [100, 100], false), true);
-check('small wobble is a tap', countsAsTap([100, 100], [110, 115], false), true);
-check('at the slop edge is a tap', countsAsTap([0, 0], [TAP_SLOP_PX, 0], false), true);
-check('drag is not a tap', countsAsTap([100, 100], [100, 160], false), false);
-// Enter on the on-screen keyboard, then the next page focuses its search box.
-check('tap on the keyboard itself does not count', countsAsTap([100, 900], [100, 900], true), false);
 
 System.exit(failures ? 1 : 0);

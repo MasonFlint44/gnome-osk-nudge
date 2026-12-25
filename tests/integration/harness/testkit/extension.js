@@ -9,6 +9,7 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
+import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
@@ -17,12 +18,22 @@ const now = () => GLib.get_monotonic_time();
 const windows = () => global.get_window_actors().map(a => a.meta_window)
     .sort((a, b) => a.get_stable_sequence() - b.get_stable_sequence());
 
+// Kept while disabled: the shell also restarts this extension when it turns off
+// one that was enabled earlier, and a finger that's down has to stay the same.
+let devices = null;
+function createDevices() {
+    const seat = global.stage.context.get_backend().get_default_seat();
+    return {
+        touch: seat.create_virtual_device(Clutter.InputDeviceType.TOUCHSCREEN_DEVICE),
+        mouse: seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE),
+        keys: seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE),
+    };
+}
+
 export default class Testkit extends Extension {
     enable() {
-        const seat = global.stage.context.get_backend().get_default_seat();
-        const touch = seat.create_virtual_device(Clutter.InputDeviceType.TOUCHSCREEN_DEVICE);
-        const mouse = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
-        const keys = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        devices ??= createDevices();
+        const {touch, mouse, keys} = devices;
 
         // What the shell saw, printed when a random run fails.
         const log = [];
@@ -51,14 +62,26 @@ export default class Testkit extends Extension {
                 .forEach(w => w.delete(global.get_current_time())),
             unmaximize: n => windows()[n].unmaximize(),
             place: (n, x, y, w, h) => windows()[n].move_resize_frame(false, x, y, w, h),
-            touchDown: (x, y) => touch.notify_touch_down(now(), 0, x, y),
+            touchDown: (x, y, finger = 0) => touch.notify_touch_down(now(), finger, x, y),
             touchMove: (x, y) => touch.notify_touch_motion(now(), 0, x, y),
-            touchUp: () => touch.notify_touch_up(now(), 0),
+            touchUp: (finger = 0) => touch.notify_touch_up(now(), finger),
             mouseMove: (x, y) => mouse.notify_absolute_motion(now(), x, y),
             mouseButton: down => mouse.notify_button(now(), Clutter.BUTTON_PRIMARY,
                 down ? Clutter.ButtonState.PRESSED : Clutter.ButtonState.RELEASED),
             key: (keyval, down) => keys.notify_keyval(now(), keyval,
                 down ? Clutter.KeyState.PRESSED : Clutter.KeyState.RELEASED),
+            // One of the shell's own buttons. It counts its clicks.
+            addButton: (x, y, width, height) => {
+                this._button = new St.Button({x, y, width, height, style: 'background: red'});
+                this._clicks = 0;
+                this._button.connect('clicked', () => this._clicks++);
+                Main.layoutManager.addTopChrome(this._button);
+            },
+            buttonClicks: () => this._clicks,
+            removeButton: () => {
+                this._button?.destroy();
+                this._button = null;
+            },
             // The middle of a key of the on-screen keyboard, by icon or label.
             oskKey: name => {
                 const find = actor => {
@@ -105,6 +128,7 @@ export default class Testkit extends Extension {
         Main.inputMethod.disconnectObject(this);
         Main.keyboard.disconnectObject(this);
         global.stage.disconnectObject(this);
+        globalThis.testkit.removeButton();
         delete globalThis.testkit;
     }
 }

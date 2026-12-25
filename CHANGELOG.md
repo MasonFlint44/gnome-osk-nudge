@@ -5,6 +5,12 @@ uploads on its own (1, 2, 3…), separately from these.
 
 ## [Unreleased]
 
+### Changed
+
+- Watches touches with a Clutter gesture instead of the `captured-event`
+  signal, which a future GNOME version is likely to drop. The keyboard should
+  open and stay closed as before.
+
 ## [1.0.0] - 2026-12-24
 
 First release, for GNOME 50 and 51.

@@ -18,8 +18,11 @@ npm run test:integration   # Docker, GNOME 51; GNOME=50 for 50. See its README
 - `extension/lib/decide.js` stays pure (no GI imports) and carries the
   decisions; `extension.js` only gathers state and calls it. New behavior gets
   a test in `tests/decide.test.js` and one in `tests/integration/suites/`.
-- Don't monkeypatch keyboard.js. Use `global.stage` captured-event,
-  `global.display` focus-window, the window's title, `Main.inputMethod`
+- Watch touches with the `Clutter.ClickGesture` on `global.stage`, not with event
+  signals such as `captured-event`: Mutter plans to drop those (mutter!5440).
+  The gesture must never recognize, or it takes taps away from GNOME's buttons.
+- Don't monkeypatch keyboard.js. Use that gesture, `global.display`
+  focus-window, the window's title, `Main.inputMethod`
   (`cursor-location-changed`, `currentFocus`) and `Main.keyboard`.
 - Everything connected in `enable()` is disconnected in `disable()`.
 - Add a `shell-version` only after testing it, and to the matrix in ci.yml.

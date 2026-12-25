@@ -7,27 +7,6 @@
 // (see TapArm). Real taps reported focus in 17-112 ms on a slow i5-7200U.
 export const ARM_EXPIRY_MS = 2000;
 
-// A touch that moves further than this is a scroll or swipe, not a tap.
-export const TAP_SLOP_PX = 24;
-
-/**
- * Whether a touch counts as a tap that could have focused a text field.
- *
- * Touches on the on-screen keyboard itself don't count: Enter, for one, often
- * leads to a page that focuses a field by itself. Touches elsewhere count even
- * while it's showing: moving to another field makes GNOME hide the keyboard
- * before the new field reports focus, so it has to be opened again.
- *
- * @param {number[]} start   [x, y] where the touch began
- * @param {number[]} end     [x, y] where it ended
- * @param {boolean} onKeyboard   the touch began on the on-screen keyboard
- */
-export function countsAsTap(start, end, onKeyboard) {
-    if (onKeyboard)
-        return false;
-    return Math.hypot(end[0] - start[0], end[1] - start[1]) <= TAP_SLOP_PX;
-}
-
 /**
  * Remembers whether a tap is still waiting for the text field it may focus.
  *
@@ -44,7 +23,6 @@ export function countsAsTap(start, end, onKeyboard) {
 export class TapArm {
     constructor() {
         this._armedAt = null;
-        this._touching = false;
         this._newWhileTouching = false;
         this._before = null;
     }
@@ -52,22 +30,21 @@ export class TapArm {
     /** @param {object} s see textInput() */
     touchBegin(s) {
         this.disarm();
-        this._touching = true;
         this._before = s;
     }
 
     /**
+     * The touch ended as a tap. Not called for others, such as swipes: they
+     * leave nothing behind that the next touchBegin() doesn't reset.
+     *
      * @param {number} now     monotonic ms
-     * @param {boolean} isTap  see countsAsTap()
      * @param {object} s       see textInput()
      * @returns {boolean} whether to open the keyboard
      */
-    touchEnd(now, isTap, s) {
+    tap(now, s) {
         const early = this._newWhileTouching;
         this.disarm();
-        this._touching = false;
-        if (!isTap)
-            return false;
+        this._before = null;
         this._armedAt = now;
         return early && this.textInput(now, s);
     }
@@ -96,7 +73,7 @@ export class TapArm {
      * @param {boolean} s.blocked           the overview is showing
      */
     textInput(now, s) {
-        if (this._touching && s.hasTextFocus && this._isOtherField(s))
+        if (this._before && s.hasTextFocus && this._isOtherField(s))
             this._newWhileTouching = true;
         if (this._armedAt === null)
             return false;

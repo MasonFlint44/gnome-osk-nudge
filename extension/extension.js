@@ -14,22 +14,29 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {countsAsTap, TapArm} from './lib/decide.js';
+import {TapArm} from './lib/decide.js';
+
+// A touch that moves further than this is a scroll or swipe, not a tap.
+const TAP_SLOP_PX = 24;
 
 const nowMs = () => GLib.get_monotonic_time() / 1000;
 
 export default class OskNudgeExtension extends Extension {
     enable() {
         this._arm = new TapArm();
-        this._touchStart = null;
         this._window = null;
         this._cursor = null;
 
-        global.stage.connectObject('captured-event',
-            (_stage, event) => {
-                this._onEvent(event);
-                return Clutter.EVENT_PROPAGATE;
+        // Only watches: by refusing to recognize, it leaves the touch to the app.
+        this._gesture = new Clutter.ClickGesture({cancel_threshold: TAP_SLOP_PX});
+        this._gesture.connectObject(
+            'should-handle-sequence', (_gesture, event) => this._onPress(event),
+            'may-recognize', () => {
+                this._openIf(this._arm.tap(nowMs(), this._state()));
+                return false;
             }, this);
+        global.stage.add_action_full('osk-nudge-tap', Clutter.EventPhase.CAPTURE, this._gesture);
+
         // Both are sent when a field gains focus. The cursor can come more than
         // half a second later, but it's all there is when a field that already
         // has focus is tapped.
@@ -52,12 +59,13 @@ export default class OskNudgeExtension extends Extension {
     }
 
     disable() {
-        global.stage.disconnectObject(this);
+        this._gesture.disconnectObject(this);
+        global.stage.remove_action(this._gesture);
+        this._gesture = null;
         Main.inputMethod.disconnectObject(this);
         global.display.disconnectObject(this);
         this._window?.disconnectObject(this);
         this._window = null;
-        this._touchStart = null;
         this._cursor = null;
         this._arm = null;
     }
@@ -73,24 +81,16 @@ export default class OskNudgeExtension extends Extension {
             'unmanaged', () => (this._window = null), this);
     }
 
-    _onEvent(event) {
-        const T = Clutter.EventType;
-        const type = event.type();
-
-        if (![T.TOUCH_BEGIN, T.TOUCH_END, T.TOUCH_CANCEL].includes(type) || !isTouchscreen(event))
-            return;
-
-        const at = event.get_coords();
-        const start = this._touchStart;
-        this._touchStart = null;
-        if (type === T.TOUCH_BEGIN) {
-            this._arm.touchBegin(this._state());
-            this._touchStart = {at, onKeyboard: isOnKeyboard(event)};
-        } else {
-            const isTap = type === T.TOUCH_END && !!start &&
-                countsAsTap(start.at, at, start.onKeyboard);
-            this._openIf(this._arm.touchEnd(nowMs(), isTap, this._state()));
-        }
+    // Returns whether the gesture should follow this press. Touches on the
+    // on-screen keyboard itself don't count: Enter, for one, often leads to a
+    // page that focuses a field by itself. Touches elsewhere count even while
+    // it's showing: moving to another field makes GNOME hide the keyboard before
+    // the new field reports focus, so it has to be opened again.
+    _onPress(event) {
+        if (event.type() !== Clutter.EventType.TOUCH_BEGIN)
+            return false;
+        this._arm.touchBegin(this._state());
+        return !isOnKeyboard(event);
     }
 
     _onTextInput() {
@@ -115,9 +115,4 @@ export default class OskNudgeExtension extends Extension {
 function isOnKeyboard(event) {
     const actor = global.stage.get_event_actor(event);
     return !!actor && Main.layoutManager.keyboardBox.contains(actor);
-}
-
-function isTouchscreen(event) {
-    const device = event.get_source_device();
-    return device?.get_device_type() === Clutter.InputDeviceType.TOUCHSCREEN_DEVICE;
 }
