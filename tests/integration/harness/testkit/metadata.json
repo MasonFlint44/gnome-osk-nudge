@@ -2,5 +2,5 @@
   "uuid": "testkit@osk-nudge.test",
   "name": "OSK Nudge testkit (test only)",
   "description": "Simulated touches and state for the integration tests. Turns on unsafe mode; never install it on a real system.",
-  "shell-version": ["50"]
+  "shell-version": ["50", "51"]
 }

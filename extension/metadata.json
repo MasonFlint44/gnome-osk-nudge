@@ -1,8 +1,8 @@
 {
   "uuid": "osk-nudge@masonflint.com",
   "name": "OSK Nudge",
-  "description": "Opens GNOME's on-screen keyboard when you tap a text field in apps that don't ask for it on their own, such as Chromium, Chrome and Electron apps on Wayland.\n\nIt only reacts to taps on a touchscreen, and tries not to open when a page focuses a field by itself.",
-  "shell-version": ["50"],
+  "description": "Opens GNOME's on-screen keyboard when you tap a text field in apps that don't ask for it on their own, such as Chromium, Chrome and Electron apps.\n\nIt only reacts to taps on a touchscreen, and tries not to open when a page focuses a field by itself.\n\nNeeds Screen Keyboard turned on in Settings > Accessibility > Typing, and apps that run natively on Wayland (not through XWayland).",
+  "shell-version": ["50", "51"],
   "url": "https://github.com/MasonFlint44/gnome-osk-nudge",
-  "version-name": "0.1.0"
+  "version-name": "1.0.0"
 }

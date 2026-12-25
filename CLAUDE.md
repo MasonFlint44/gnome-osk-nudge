@@ -1,6 +1,6 @@
 # OSK Nudge: notes for working on this repo
 
-GNOME Shell 50 extension: opens the on-screen keyboard after a touchscreen tap
+GNOME Shell 50-51 extension: opens the on-screen keyboard after a touchscreen tap
 focuses a Wayland text field (Chromium/Electron don't trigger it themselves).
 README.md explains the why.
 
@@ -9,7 +9,7 @@ README.md explains the why.
 ```sh
 npm run lint     # eslint (PATH needs node: ~/.nvm/versions/node/*/bin)
 npm test         # gjs -m tests/decide.test.js
-npm run test:integration   # Docker; see tests/integration/README.md
+npm run test:integration   # Docker, GNOME 51; GNOME=50 for 50. See its README
 ./tools/pack.sh  # build/…shell-extension.zip (only extension/ goes in)
 ```
 
@@ -22,8 +22,23 @@ npm run test:integration   # Docker; see tests/integration/README.md
   `global.display` focus-window, the window's title, `Main.inputMethod`
   (`cursor-location-changed`, `currentFocus`) and `Main.keyboard`.
 - Everything connected in `enable()` is disconnected in `disable()`.
-- Add a `shell-version` only after testing it. Tested so far: Ubuntu 26.04,
-  GNOME 50.1, Chromium snap 159.
+- Add a `shell-version` only after testing it, and to the matrix in ci.yml.
+  Tested so far: on real hardware, Ubuntu 26.04, GNOME 50.1, Chromium snap 159;
+  in the integration tests, GNOME 50.6 and 51.2.
+- Follow the extensions.gnome.org review guidelines
+  (https://gjs.guide/extensions/review-guidelines/review-guidelines.html). No
+  code for cases that can't happen: the shell already disables the extension on
+  the lock screen, so it doesn't check for that.
+
+## Releasing
+
+1. Add a dated `## [x.y.z] - YYYY-MM-DD` section to CHANGELOG.md.
+2. Set `version-name` in `extension/metadata.json` to `x.y.z`. Don't set
+   `version`: extensions.gnome.org manages it.
+3. Commit and push, then
+   `git tag -a vx.y.z -m 'OSK Nudge x.y.z' && git push origin vx.y.z`.
+4. `release.yml` checks that they agree, runs CI and publishes the zip. Upload
+   that zip to extensions.gnome.org.
 
 ## What the logs showed (GNOME 50.1, Chromium 159)
 

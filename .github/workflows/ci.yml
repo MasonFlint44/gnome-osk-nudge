@@ -4,6 +4,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:    # release.yml runs all of CI before publishing
 
 permissions:
   contents: read
@@ -22,19 +23,34 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gjs gnome-shell
       - run: npm test
       - run: ./tools/pack.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension-zip
+          path: build/*.shell-extension.zip
+          if-no-files-found: error
 
   # Real GNOME Shell and Chromium with simulated touches. The image is built
-  # fresh each time, so this tests Fedora's current versions.
+  # fresh each time, so this tests Fedora's current versions. metadata.json only
+  # lists versions that pass here.
   integration:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        gnome: ['50', '51']
     steps:
       - uses: actions/checkout@v7
+      - name: Check the matrix matches metadata.json
+        env:
+          TESTED: ${{ toJSON(matrix.gnome) }}
+        run: jq -e --argjson v "$TESTED" '."shell-version" | index($v) != null and length == 2' extension/metadata.json
       - run: tests/integration/run.sh
         env:
+          GNOME: ${{ matrix.gnome }}
           JOBS: 2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: integration-logs
+          name: integration-logs-${{ matrix.gnome }}
           path: tests/integration/.out/
           include-hidden-files: true

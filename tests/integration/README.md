@@ -6,6 +6,7 @@ touchscreen inside the shell. They take the same way to Chromium as a finger's.
 
 ```sh
 ./run.sh                    # all suites, needs Docker
+GNOME=50 ./run.sh           # on GNOME 50 instead of 51
 ./run.sh fields             # one suite
 ONLY='hide key' ./run.sh fields
 SEED=7 ./run.sh random      # other random taps than the usual ones
@@ -13,7 +14,8 @@ REBUILD=1 ./run.sh          # with current Fedora packages
 ```
 
 Tests in a suite build on each other, so `ONLY` works best for ones that start
-with `open()`. Logs, and a screenshot for each failure, end up in `.out/`.
+with `open()`. Logs, and a screenshot for each failure, end up in
+`.out/<GNOME version>/`.
 
 - `suites/`: the tests. `control` runs without the extension, to prove the
   problem is still there.

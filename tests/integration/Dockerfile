@@ -1,6 +1,8 @@
-# Real GNOME Shell 50 and real Chromium. No versions are pinned: a fresh build
-# (as CI does) tests whatever Fedora ships now.
-FROM fedora:44
+# Real GNOME Shell and real Chromium. run.sh picks the Fedora release that has
+# the wanted GNOME. Nothing else is pinned: a fresh build (as CI does) tests
+# whatever that release ships now.
+ARG FEDORA
+FROM fedora:${FEDORA}
 RUN set -eux; \
     dnf -y install --setopt=install_weak_deps=False \
         gnome-shell dbus-daemon glib2 dconf mesa-dri-drivers util-linux \

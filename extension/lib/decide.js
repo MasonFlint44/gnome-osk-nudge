@@ -93,7 +93,7 @@ export class TapArm {
      * @param {?string} s.cursor            where its cursor is on the screen, or
      *     null if it hasn't said since it got focus
      * @param {boolean} s.keyboardVisible
-     * @param {boolean} s.blocked           lock screen or overview showing
+     * @param {boolean} s.blocked           the overview is showing
      */
     textInput(now, s) {
         if (this._touching && s.hasTextFocus && this._isOtherField(s))

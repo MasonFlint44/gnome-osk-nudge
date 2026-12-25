@@ -31,7 +31,7 @@ check('no tap', new TapArm().textInput(50, field), false);
 check('disarmed in between (page load, new touch...)', afterTap({between: a => a.disarm()}), false);
 check('no text focus', afterTap({state: {hasTextFocus: false}}), false);
 check('keyboard already showing', afterTap({state: {keyboardVisible: true}}), false);
-check('lock screen or overview', afterTap({state: {blocked: true}}), false);
+check('overview showing', afterTap({state: {blocked: true}}), false);
 check('slow app, still within the backstop', afterTap({at: ARM_EXPIRY_MS}), true);
 check('past the backstop', afterTap({at: ARM_EXPIRY_MS + 1}), false);
 check('a report without focus keeps waiting',

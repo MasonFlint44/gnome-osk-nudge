@@ -8,7 +8,7 @@ Electron apps running natively on Wayland.
 
 On Wayland, apps tell the desktop about text fields through the
 text-input-v3 protocol. Chromium sends "enable" once when a field gains
-focus. GNOME's compositor (Mutter, as of GNOME 50) treats that first enable as
+focus. GNOME's compositor (Mutter, as of GNOME 51) treats that first enable as
 "connect this field to the input method" and only shows the on-screen keyboard
 when an app enables a field that's already enabled, which GTK apps happen to
 do. So on a touchscreen, Firefox and GNOME apps get the keyboard and
@@ -54,7 +54,7 @@ doesn't promise to keep stable, so a GNOME update can break it.
 
 ## Requirements
 
-- GNOME Shell 50, Wayland session.
+- GNOME Shell 50 or 51, Wayland session.
 - **Settings → Accessibility → Typing → Screen Keyboard** turned on.
 - The app must run natively on Wayland. For Chromium:
   `--ozone-platform=wayland --enable-wayland-ime`. Under XWayland the desktop
@@ -62,8 +62,11 @@ doesn't promise to keep stable, so a GNOME update can break it.
 
 ## Install
 
+Download the zip from the
+[latest release](https://github.com/MasonFlint44/gnome-osk-nudge/releases/latest):
+
 ```sh
-./tools/install-dev.sh
+gnome-extensions install osk-nudge@masonflint.com.shell-extension.zip
 # log out and back in (Wayland loads new extensions at login), then:
 gnome-extensions enable osk-nudge@masonflint.com
 ```
@@ -78,6 +81,7 @@ npm run lint
 npm test           # gjs unit tests for the decision logic
 npm run test:integration   # real GNOME and Chromium in Docker, simulated taps
 ./tools/pack.sh    # build/osk-nudge@masonflint.com.shell-extension.zip
+./tools/install-dev.sh     # build and install the working tree
 ```
 
 ## Credits

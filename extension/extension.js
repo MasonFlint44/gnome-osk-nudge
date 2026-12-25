@@ -58,6 +58,7 @@ export default class OskNudgeExtension extends Extension {
         this._window?.disconnectObject(this);
         this._window = null;
         this._touchStart = null;
+        this._cursor = null;
         this._arm = null;
     }
 
@@ -101,7 +102,7 @@ export default class OskNudgeExtension extends Extension {
             hasTextFocus: !!Main.inputMethod.currentFocus,
             cursor: this._cursor,
             keyboardVisible: !!Main.keyboard.visible,
-            blocked: Main.sessionMode.isLocked || Main.overview.visible,
+            blocked: Main.overview.visible,
         };
     }
 
@@ -117,6 +118,6 @@ function isOnKeyboard(event) {
 }
 
 function isTouchscreen(event) {
-    const device = event.get_source_device?.() ?? event.get_device?.();
+    const device = event.get_source_device();
     return device?.get_device_type() === Clutter.InputDeviceType.TOUCHSCREEN_DEVICE;
 }
